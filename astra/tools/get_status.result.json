@@ -3,6 +3,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "biome",
     "stamina_pct",
     "stamina_max_pct",
     "worst_affliction",
@@ -10,6 +11,26 @@
     "climbing"
   ],
   "properties": {
+    "biome": {
+      "type": "string",
+      "enum": [
+        "shore",
+        "tropics",
+        "roots",
+        "alpine",
+        "mesa",
+        "volcano",
+        "peak",
+        "swamp",
+        "temple",
+        "grasslands",
+        "ocean",
+        "skyblock",
+        "hell",
+        "unknown"
+      ],
+      "description": "The biome of the mountain's part the player is in now"
+    },
     "stamina_pct": {
       "type": "integer",
       "minimum": 0,
@@ -70,12 +91,6 @@
         "fly_trap"
       ],
       "description": "The next worst, if any"
-    },
-    "second_pct": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 100,
-      "description": "Its share of the bar"
     },
     "passed_out": {
       "type": "boolean",

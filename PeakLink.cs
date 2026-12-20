@@ -510,8 +510,10 @@ namespace AstraPeak
 
         // ---- reading the game ------------------------------------------------------------------------
 
-        /// <summary>Your stamina, what your afflictions leave of the bar, and the two worst of them (a result
-        /// holds at most 8 facts: link-v1.md section 6, the AI profile).</summary>
+        /// <summary>The biome you are in, your stamina, what your afflictions leave of the bar, and the two worst
+        /// of them. A result holds at most 8 facts (link-v1.md section 6, the AI profile): the biome took the
+        /// second affliction's share, as a question about the biome found no answer but the context, which a
+        /// quick follow-up does not carry (her AI named a biome it made up).</summary>
         static LinkResult Status()
         {
             int first = -1, second = -1;
@@ -530,15 +532,14 @@ namespace AstraPeak
                 }
             }
             var d = new LinkData()
+                .Set("biome", BiomeWord())
                 .Set("stamina_pct", Pct(PeakPlayer.Stamina))
                 .Set("stamina_max_pct", Pct(PeakPlayer.MaxStamina))
                 .Set("worst_affliction", first < 0 ? "none" : Word((PeakPlayer.Status)first))
                 .Set("passed_out", PeakPlayer.IsPassedOut)
                 .Set("climbing", Climb());
             if (first >= 0) d.Set("worst_pct", Pct(PeakPlayer.Affliction((PeakPlayer.Status)first)));
-            if (second >= 0)
-                d.Set("second_affliction", Word((PeakPlayer.Status)second))
-                    .Set("second_pct", Pct(PeakPlayer.Affliction((PeakPlayer.Status)second)));
+            if (second >= 0) d.Set("second_affliction", Word((PeakPlayer.Status)second));
             return LinkResult.Done(d);
         }
 

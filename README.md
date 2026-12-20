@@ -11,6 +11,9 @@ game, lit by its sun and hidden by its rocks. This plugin adds what is specific 
   (lifted at the edge while she climbs over it, onto ground she can stand on). Where there is no climb of yours to follow she waits at the
   foot of the wall and **leaps up to you** in a real arc once you stand on top — and down to you the same
   way, on an arc her body clears, never through the rock;
+- at night she is **as dark as the mountain**: PEAK darkens it with sky colours of its own while the
+  scene's ambient stays as bright as by day, so the plugin gives the foundation her ambient from PEAK's
+  sky (`[Light] SkyAmbient`, `SkyCurve`; 0 = the scene's as it is). By day she is lit as before;
 - she tells her animation set the raw facts `climbing` and `climb_speed`. An animation pack decides
   what that looks like, so no code change is needed when one ships a climbing animation;
 - **she carries things for you**, in a run you are alone in, when you ask her through Astra (below,
@@ -55,7 +58,7 @@ long fall, your death and revival, a campfire, the peak). Its tools:
 | tool | what | changes your run |
 |---|---|---|
 | `move` | climb with you, wait, or walk up to you | no |
-| `get_status` | your stamina and your two worst afflictions | no |
+| `get_status` | the biome you are in, your stamina and your two worst afflictions | no |
 | `player_items` | what is in your hands, pockets and on your back | no |
 | `bag_contents` | what she carries (four places) and what she does | no |
 | `take` | an item of yours (or your backpack) into her bag | yes |
@@ -117,7 +120,7 @@ A tagged push (`v*`) builds and publishes `astra-gi.zip` to a GitHub release thr
 curl -LO https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip
 unzip BepInEx_win_x64_5.4.23.5.zip -d bepinex-dist
 # the Astra foundation: its runner release, unpacked (BepInEx/plugins/Astra/ and chain/)
-curl -LO https://github.com/mihailinl/astra-bepinex/releases/download/v0.11.3/astra-gi.zip
+curl -LO https://github.com/mihailinl/astra-bepinex/releases/download/v0.11.5/astra-gi.zip
 unzip astra-gi.zip -d foundation && rm astra-gi.zip
 FOUNDATION_DIR=foundation tools/make-astra-gi.sh
 ```
