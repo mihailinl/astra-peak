@@ -96,15 +96,15 @@ files = {
 
     "tools/get_status.json": obj({}),
     "tools/get_status.result.json": obj({
+        "biome": enum(BIOMES, "The biome of the mountain's part the player is in now"),
         "stamina_pct": pct("Stamina, with any extra stamina"),
         "stamina_max_pct": pct("What the afflictions leave of the stamina bar"),
         "worst_affliction": enum(["none"] + AFFLICTIONS, "The affliction that takes most of the bar"),
         "worst_pct": pct("Its share of the bar"),
         "second_affliction": enum(AFFLICTIONS, "The next worst, if any"),
-        "second_pct": pct("Its share of the bar"),
         "passed_out": boolean("Passed out: a friend could carry them"),
         "climbing": enum(CLIMBING),
-    }, ["stamina_pct", "stamina_max_pct", "worst_affliction", "passed_out", "climbing"]),
+    }, ["biome", "stamina_pct", "stamina_max_pct", "worst_affliction", "passed_out", "climbing"]),
 
     "tools/player_items.json": obj({}),
     "tools/player_items.result.json": obj({

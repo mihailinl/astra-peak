@@ -58,7 +58,7 @@ long fall, your death and revival, a campfire, the peak). Its tools:
 | tool | what | changes your run |
 |---|---|---|
 | `move` | climb with you, wait, or walk up to you | no |
-| `get_status` | your stamina and your two worst afflictions | no |
+| `get_status` | the biome you are in, your stamina and your two worst afflictions | no |
 | `player_items` | what is in your hands, pockets and on your back | no |
 | `bag_contents` | what she carries (four places) and what she does | no |
 | `take` | an item of yours (or your backpack) into her bag | yes |

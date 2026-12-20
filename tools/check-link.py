@@ -141,6 +141,9 @@ biomes = re.findall(r'case "([a-z]+)":', biome_case) + ["unknown"]
 check(ctx["biome"]["enum"] == biomes, "PeakLink.BiomeWord's biomes are the context's biome enum")
 goal = load_json(os.path.join(ROOT, "astra", "events", "goal_reached.json"))["properties"]
 check(goal["biome"]["enum"] == biomes, "PeakLink.BiomeWord's biomes are goal_reached's biome enum")
+check(status_result["biome"]["enum"] == biomes, "PeakLink.BiomeWord's biomes are get_status' biome enum")
+check(re.search(r'\.Set\("biome", BiomeWord\(\)\)\s*\.Set\("stamina_pct"', link_src) is not None,
+      "PeakLink's get_status says the biome")
 goals = sorted(set(re.findall(r'\.Set\("goal", "([a-z_]+)"\)', link_src)))
 check(goals == sorted(goal["goal"]["enum"]), "PeakLink's goals are goal_reached's goal enum")
 task = re.search(r'string Task => (.*?);', link_src).group(1)

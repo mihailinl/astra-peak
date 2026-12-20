@@ -59,7 +59,7 @@ companion = true
 
 [[integration.link.tools]]
 name = "get_status"
-description = "The player's stamina, what their afflictions leave of it and the two worst, whether they are passed out or climbing"
+description = "The biome the player is in, their stamina, what their afflictions leave of it and the two worst, whether they are passed out or climbing"
 params = "astra/tools/get_status.json"
 result = "astra/tools/get_status.result.json"
 danger = "low"
