@@ -184,6 +184,10 @@ namespace AstraPeak
         // shrank to a fifth; a standing scout also reads 1.8–2.0 from frame to frame (2026-12-02).
         static object tallestOf;
         static float tallest;
+        // Counted only once it has held still a moment: the ground point lags behind a jump and a warp, and one frame of a
+        // head over the ground it left made the scout metres tall; no true height was believed after that.
+        static float stood, stoodSince;
+        const float StoodFor = 0.4f, StoodWithin = 0.12f;
 
         /// <summary>Your scout, or null in the airport menu, while loading, or when you are dead (she
         /// then stays where she is).</summary>
@@ -219,8 +223,14 @@ namespace AstraPeak
             {
                 tallestOf = c;
                 tallest = 0;
+                stoodSince = Time.time;
             }
-            if (upright) tallest = Mathf.Max(tallest, standing);
+            if (!upright || Mathf.Abs(standing - stood) > StoodWithin)
+            {
+                stood = standing;
+                stoodSince = Time.time;
+            }
+            else if (Time.time - stoodSince > StoodFor) tallest = Mathf.Max(tallest, standing);
             return new PlayerInfo
             {
                 Feet = feet,
@@ -230,7 +240,7 @@ namespace AstraPeak
                 // PEAK's head height is the head of the pose of the moment (lower in a crouch,
                 // different in a jump, at the ground lying down): the scout's height is the tallest
                 // it has stood, reported only while it stands about that tall.
-                Height = upright && standing > tallest * 0.75f ? tallest * HeadToTop : 0,
+                Height = upright && tallest > 0 && standing > tallest * 0.75f ? tallest * HeadToTop : 0,
             };
         }
 
