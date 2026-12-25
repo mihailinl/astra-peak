@@ -184,10 +184,11 @@ namespace AstraPeak
         // shrank to a fifth; a standing scout also reads 1.8–2.0 from frame to frame (2026-12-02).
         static object tallestOf;
         static float tallest;
-        // Counted only once it has held still a moment: the ground point lags behind a jump and a warp, and one frame of a
-        // head over the ground it left made the scout metres tall; no true height was believed after that.
-        static float stood, stoodSince;
-        const float StoodFor = 0.4f, StoodWithin = 0.12f;
+        // Taken a moment at a time, its lowest: the ground point lags behind a jump and a warp (one frame of a head over
+        // the ground it left made the scout metres tall, and no true height was believed after that), goes from foot to
+        // foot on a slope, and a run bobs. A moment in which the scout rises is one of it getting up.
+        static float momentFrom = -1, momentFirst, momentLow;
+        const float Moment = 0.4f, Rises = 0.1f;
 
         /// <summary>Your scout, or null in the airport menu, while loading, or when you are dead (she
         /// then stays where she is).</summary>
@@ -223,14 +224,23 @@ namespace AstraPeak
             {
                 tallestOf = c;
                 tallest = 0;
-                stoodSince = Time.time;
+                momentFrom = -1;
             }
-            if (!upright || Mathf.Abs(standing - stood) > StoodWithin)
+            if (!upright) momentFrom = -1;
+            else if (momentFrom < 0)
             {
-                stood = standing;
-                stoodSince = Time.time;
+                momentFrom = Time.time;
+                momentFirst = momentLow = standing;
             }
-            else if (Time.time - stoodSince > StoodFor) tallest = Mathf.Max(tallest, standing);
+            else
+            {
+                momentLow = Mathf.Min(momentLow, standing);
+                if (Time.time - momentFrom >= Moment)
+                {
+                    if (standing - momentFirst < Rises) tallest = Mathf.Max(tallest, momentLow);
+                    momentFrom = -1;
+                }
+            }
             return new PlayerInfo
             {
                 Feet = feet,
