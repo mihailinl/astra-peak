@@ -201,7 +201,15 @@ namespace AstraPeak
             var head = Head.Get(c);
             bool grounded = IsGrounded.Get(d);
             var groundPos = GroundPos.Get(d);
-            var feet = grounded ? groundPos : head + Vector3.down * headHeight;
+            var feet = head + Vector3.down * headHeight;
+            if (grounded)
+            {
+                // PEAK's ground point is under one foot, the other or between them, another one every few frames: 0.35 m
+                // to and fro under a scout who stands, a pace of 1–3 units/s to her, so she hardly strolled or sat. The
+                // height is the ground's, the place the body's.
+                var body = CenterMember.Get(c);
+                feet = new Vector3(body.x, groundPos.y, body.z);
+            }
             // The scout's height is its head above the GROUND it stands on (targetHeadHeight is above
             // the rig's root, which is not the feet).
             float standing = head.y - groundPos.y;
