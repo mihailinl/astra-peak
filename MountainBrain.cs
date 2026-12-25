@@ -69,6 +69,12 @@ namespace AstraPeak
         // edge until you come down from the jump you are in.
         Vector3? wasAt;
         bool atEdge;
+        // She set off as you went about (faster than GoesAbout, eased over a moment), and has not stood since: you may
+        // have stopped while she still runs on past you. And where you were a frame ago.
+        bool afterYou;
+        float yourPace;
+        Vector3? youWere;
+        const float GoesAbout = 0.7f, Stands = 0.3f;
         // She goes straight at you along an edge, till she is beside you: the follower's way led off it.
         bool along;
 
@@ -125,8 +131,10 @@ namespace AstraPeak
                     her.Facing = Level(her.Facing);
                 }
                 f.Default.Step(f);
+                youWere = null;
                 return;
             }
+            GoesAfterYou(f, before);
             if (mantling)
             {
                 Mantle(f);
@@ -195,6 +203,20 @@ namespace AstraPeak
             AirDiag(f);
         }
 
+        /// <summary>Whether she goes after you as you go about (<see cref="afterYou"/>), every frame.</summary>
+        void GoesAfterYou(FrameContext f, Vector3? before)
+        {
+            if (f.DeltaTime <= 0) return;
+            var feet = f.Player.Value.Feet;
+            if (youWere != null)
+                yourPace = Mathf.Lerp(yourPace, Mathf.Min(Across(feet - youWere.Value) / f.DeltaTime, 10f), 1 - Mathf.Exp(-f.DeltaTime / 0.15f));
+            youWere = feet;
+            if (yourPace > GoesAbout) afterYou = true;
+            else if (before == null || Across(f.Her.Position - before.Value) / f.DeltaTime < Stands) afterYou = false;
+        }
+
+        static float Across(Vector3 way) => new Vector2(way.x, way.z).magnitude;
+
         /// <summary>
         /// On her way to you she comes to an edge: she jumps from it, over the gap or down. The follower walks her off
         /// it, and she leapt after you only once she had fallen past <see cref="LeapHeight"/>: she pushed off the air.
@@ -215,11 +237,13 @@ namespace AstraPeak
             if (along) return true;
             if (!waited)
             {
-                // Only walking your way: not standing about, not on her way round a rock.
+                // Only walking, your way or, after you as you go about, any way: beside you as you run and jump she
+                // goes past you as often as at you, and off the side of a beam. Any other way of hers is a stroll,
+                // which looks for its own ground.
                 var moved = her.Position - before.Value;
                 moved.y = 0;
                 float step = moved.magnitude, speed = step / f.DeltaTime;
-                if (speed < 0.3f || speed > 12f || Vector3.Dot(moved / step, toYou) < 0.7f) return false;
+                if (speed < Stands || speed > 12f || (!afterYou && Vector3.Dot(moved / step, toYou) < 0.7f)) return false;
                 dir = moved / step;
                 ahead += 2 * step;
             }
