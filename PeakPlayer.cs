@@ -184,6 +184,11 @@ namespace AstraPeak
         // shrank to a fifth; a standing scout also reads 1.8–2.0 from frame to frame (2026-12-02).
         static object tallestOf;
         static float tallest;
+        // Taken a moment at a time, its lowest: the ground point lags behind a jump and a warp (one frame of a head over
+        // the ground it left made the scout metres tall, and no true height was believed after that), goes from foot to
+        // foot on a slope, and a run bobs. A moment in which the scout rises is one of it getting up.
+        static float momentFrom = -1, momentFirst, momentLow;
+        const float Moment = 0.4f, Rises = 0.1f;
 
         /// <summary>Your scout, or null in the airport menu, while loading, or when you are dead (she
         /// then stays where she is).</summary>
@@ -201,7 +206,15 @@ namespace AstraPeak
             var head = Head.Get(c);
             bool grounded = IsGrounded.Get(d);
             var groundPos = GroundPos.Get(d);
-            var feet = grounded ? groundPos : head + Vector3.down * headHeight;
+            var feet = head + Vector3.down * headHeight;
+            if (grounded)
+            {
+                // PEAK's ground point is under one foot, the other or between them, another one every few frames: 0.35 m
+                // to and fro under a scout who stands, a pace of 1–3 units/s to her, so she hardly strolled or sat. The
+                // height is the ground's, the place the body's.
+                var body = CenterMember.Get(c);
+                feet = new Vector3(body.x, groundPos.y, body.z);
+            }
             // The scout's height is its head above the GROUND it stands on (targetHeadHeight is above
             // the rig's root, which is not the feet).
             float standing = head.y - groundPos.y;
@@ -211,8 +224,23 @@ namespace AstraPeak
             {
                 tallestOf = c;
                 tallest = 0;
+                momentFrom = -1;
             }
-            if (upright) tallest = Mathf.Max(tallest, standing);
+            if (!upright) momentFrom = -1;
+            else if (momentFrom < 0)
+            {
+                momentFrom = Time.time;
+                momentFirst = momentLow = standing;
+            }
+            else
+            {
+                momentLow = Mathf.Min(momentLow, standing);
+                if (Time.time - momentFrom >= Moment)
+                {
+                    if (standing - momentFirst < Rises) tallest = Mathf.Max(tallest, momentLow);
+                    momentFrom = -1;
+                }
+            }
             return new PlayerInfo
             {
                 Feet = feet,
@@ -222,7 +250,7 @@ namespace AstraPeak
                 // PEAK's head height is the head of the pose of the moment (lower in a crouch,
                 // different in a jump, at the ground lying down): the scout's height is the tallest
                 // it has stood, reported only while it stands about that tall.
-                Height = upright && standing > tallest * 0.75f ? tallest * HeadToTop : 0,
+                Height = upright && tallest > 0 && standing > tallest * 0.75f ? tallest * HeadToTop : 0,
             };
         }
 

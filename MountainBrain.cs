@@ -14,6 +14,7 @@ namespace AstraPeak
     /// stand on;</item>
     /// <item>where there is no trail to climb (she is too far from where you started, or you are in
     /// the air above where she can walk), she waits where she stands, under gravity, looking at you;</item>
+    /// <item>at an edge on her way to you she jumps, over the gap or down, not walks off it;</item>
     /// <item>when you stand again higher (or lower) than she can walk, she LEAPS to a spot beside you:
     /// a real arc, airborne the whole way, so her animation set plays a jump, not a teleport — an arc
     /// her body clears (higher, or to another spot beside you, if the rock is in the way; with none,
@@ -31,6 +32,10 @@ namespace AstraPeak
         const float LeapHeight = 2.5f;
         /// <summary>A leap is never longer than this (beyond, the follower's teleport is honest).</summary>
         const float LeapReach = 30f;
+        /// <summary>Ground this far below the edge she comes to is no step down: she jumps from the edge, metres.</summary>
+        const float EdgeDrop = 1.2f;
+        /// <summary>The widest gap she looks across for ground on her way to you, metres (past it, a spot beside you).</summary>
+        const float GapReach = 8f;
 
         /// <summary>How close "come" brings her, metres (flat).</summary>
         const float ArriveDistance = 1.6f;
@@ -60,6 +65,18 @@ namespace AstraPeak
         Vector3 from, to;
         float leapTime, leapDuration, apex;
         bool leaping;
+        // Where she was the frame before (null: placed anew), so which way she walks; and whether she stands at an
+        // edge until you come down from the jump you are in.
+        Vector3? wasAt;
+        bool atEdge;
+        // She set off as you went about (faster than GoesAbout, eased over a moment), and has not stood since: you may
+        // have stopped while she still runs on past you. And where you were a frame ago.
+        bool afterYou;
+        float yourPace;
+        Vector3? youWere;
+        const float GoesAbout = 0.7f, Stands = 0.3f;
+        // She goes straight at you along an edge, till she is beside you: the follower's way led off it.
+        bool along;
 
         /// <summary>Over the edge at the top of a climb, seconds: the pack's own climb_up clip (pk_climb_over,
         /// tools/make-climb-clip.py OVER_TIME) at rate 1.</summary>
@@ -102,6 +119,8 @@ namespace AstraPeak
             ClimbSpeed = 0;
             walkedLast = walkedNow;
             walkedNow = false;
+            var before = wasAt;
+            wasAt = her.Placed ? her.Position : (Vector3?)null;
             if (f.Player == null || !her.Placed)
             {
                 // No scout (a loading screen, a new scene): a leap or a climb-over of the old one ends here.
@@ -112,8 +131,10 @@ namespace AstraPeak
                     her.Facing = Level(her.Facing);
                 }
                 f.Default.Step(f);
+                youWere = null;
                 return;
             }
+            GoesAfterYou(f, before);
             if (mantling)
             {
                 Mantle(f);
@@ -177,8 +198,124 @@ namespace AstraPeak
                 else if (!LeapClear(f, spot)) f.Default.Step(f); // only through the rock: the follower's way down
                 return;
             }
+            if (FromTheEdge(f, player, before, gap, flat)) return;
             f.Default.Step(f);
             AirDiag(f);
+        }
+
+        /// <summary>Whether she goes after you as you go about (<see cref="afterYou"/>), every frame.</summary>
+        void GoesAfterYou(FrameContext f, Vector3? before)
+        {
+            if (f.DeltaTime <= 0) return;
+            var feet = f.Player.Value.Feet;
+            if (youWere != null)
+                yourPace = Mathf.Lerp(yourPace, Mathf.Min(Across(feet - youWere.Value) / f.DeltaTime, 10f), 1 - Mathf.Exp(-f.DeltaTime / 0.15f));
+            youWere = feet;
+            if (yourPace > GoesAbout) afterYou = true;
+            else if (before == null || Across(f.Her.Position - before.Value) / f.DeltaTime < Stands) afterYou = false;
+        }
+
+        static float Across(Vector3 way) => new Vector2(way.x, way.z).magnitude;
+
+        /// <summary>
+        /// On her way to you she comes to an edge: she jumps from it, over the gap or down. The follower walks her off
+        /// it, and she leapt after you only once she had fallen past <see cref="LeapHeight"/>: she pushed off the air.
+        /// While you are in the air yourself she waits at the edge for where you come down. Where the ground goes on
+        /// between you (a beam, a ridge she runs along) there is nothing to jump over: she goes straight at you.
+        /// False when there is no edge, or no arc clear of the rock: the follower's way.
+        /// </summary>
+        bool FromTheEdge(FrameContext f, PlayerInfo player, Vector3? before, Vector3 gap, float flat)
+        {
+            var her = f.Her;
+            bool waited = atEdge;
+            atEdge = false;
+            if (before == null || her.Airborne || flat < 1f || f.DeltaTime <= 0) return false;
+            var toYou = new Vector3(gap.x, 0, gap.z) / flat;
+            var dir = toYou;
+            float ahead = 0.35f;
+            along = along && player.Grounded && Along(f, player, toYou, flat);
+            if (along) return true;
+            if (!waited)
+            {
+                // Only walking, your way or, after you as you go about, any way: beside you as you run and jump she
+                // goes past you as often as at you, and off the side of a beam. Any other way of hers is a stroll,
+                // which looks for its own ground.
+                var moved = her.Position - before.Value;
+                moved.y = 0;
+                float step = moved.magnitude, speed = step / f.DeltaTime;
+                if (speed < Stands || speed > 12f || (!afterYou && Vector3.Dot(moved / step, toYou) < 0.7f)) return false;
+                dir = moved / step;
+                ahead += 2 * step;
+            }
+            // No ground a step on, nor a hand past that (a crack she walks over), and no rock in the way (a ray
+            // from inside it meets nothing either).
+            if (Walled(f, her, dir * (ahead + 0.3f), dir) || Footing(f, dir * ahead) || Footing(f, dir * (ahead + 0.3f))) return false;
+            if (!player.Grounded)
+            {
+                atEdge = true;
+                f.Halt(player.Feet);
+                return true;
+            }
+            if (flat - f.Follow.KeepDistance < 0.2f)
+            {
+                f.Halt(player.Feet); // beside you already
+                return true;
+            }
+            along = Along(f, player, toYou, flat);
+            if (along) return true;
+            // The near side of the ground across, a little in from its own edge. Not the bottom of the gap: she would
+            // climb down into it and up again.
+            float bottom = Mathf.Min(her.Position.y, player.Feet.y) - EdgeDrop;
+            float reach = Mathf.Min(flat - f.Follow.KeepDistance * 0.5f, GapReach);
+            for (float d = ahead + 0.6f; d <= reach; d += 0.4f)
+            {
+                if (!Landing(f, toYou * d, out var near) || !Landing(f, toYou * (d + 0.5f), out var spot) || Mathf.Abs(spot.y - near.y) > 0.5f || spot.y < bottom) continue;
+                if (LeapClear(f, spot)) return true;
+                break;
+            }
+            return flat < LeapReach && SpotNear(f, player.Feet, player.Forward, f.Follow.KeepDistance, out var beside) && LeapClear(f, beside);
+        }
+
+        /// <summary>A step straight at you, the faster the farther you are, while the ground goes on that way for the
+        /// next <see cref="AlongReach"/>. False, and she is not moved, when it does not, or she is beside you.</summary>
+        bool Along(FrameContext f, PlayerInfo player, Vector3 toYou, float flat)
+        {
+            var her = f.Her;
+            float left = flat - f.Follow.KeepDistance;
+            if (left < 0.2f) return false;
+            if (Walled(f, her, toYou * 0.35f, toYou)) return false;
+            float y = her.Position.y;
+            for (float d = 0.35f; d < Mathf.Min(left, AlongReach) + 0.35f; d += 0.35f)
+            {
+                var over = her.Position + toYou * d;
+                over.y = y + 1f;
+                if (!f.GroundBelow(over, 1f + EdgeDrop, out var next)) return false;
+                y = next.point.y;
+            }
+            if (!walkedLast && !walkedNow) gait = Gait.Moving(f);
+            walkedNow = true;
+            var step = gait.Walk(her.Position, player.Feet - toYou * f.Follow.KeepDistance, Mathf.Clamp(WalkSpeed + left, WalkSpeed, f.Follow.MaxSpeed), f.DeltaTime, stopThere: true);
+            if (!f.GroundBelow(her.Position + step + Vector3.up, 1f + EdgeDrop, out var hit)) return false;
+            her.Position = hit.point;
+            her.Airborne = false;
+            FaceWalk(her, toYou, f.DeltaTime);
+            return true;
+        }
+
+        /// <summary>How far on she looks whether the ground goes on toward you, metres.</summary>
+        const float AlongReach = 3f;
+
+        /// <summary>Ground at <paramref name="step"/> from her that she walks onto or steps down to.</summary>
+        static bool Footing(FrameContext f, Vector3 step) =>
+            f.GroundBelow(f.Her.Position + step + Vector3.up, 1f + EdgeDrop, out _);
+
+        /// <summary>Ground at <paramref name="step"/> from her to come down on: no more than <see cref="LeapHeight"/>
+        /// over or under her feet, and level enough to stand on.</summary>
+        static bool Landing(FrameContext f, Vector3 step, out Vector3 at)
+        {
+            bool ground = f.GroundBelow(f.Her.Position + step + Vector3.up * LeapHeight, 2 * LeapHeight, out var hit);
+            at = hit.point;
+            return ground && hit.normal.y > 0.7f;
         }
 
         /// <summary>The measurement only (<see cref="Probe.On"/>).</summary>
