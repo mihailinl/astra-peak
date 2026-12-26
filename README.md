@@ -112,8 +112,8 @@ public packages alone (the Astra SDK, `BepInEx.Core`, `UnityEngine.Modules`).
 dotnet build -c Release
 ```
 
-A tagged push (`v*`) builds and publishes `astra-gi.zip` to a GitHub release through
-`.github/workflows/release.yml`. To build the same zip locally (no CI, for testing the layout):
+A tagged push (`v*`) builds `astra-gi.zip` into a DRAFT GitHub release through
+`.github/workflows/release.yml`; publish it by hand once the catalogue has pinned its digest. To build the same zip locally (no CI, for testing the layout):
 
 ```bash
 # once: unpack the pinned BepInEx release beside this repo's own Release build
