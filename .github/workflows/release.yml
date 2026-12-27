@@ -4,7 +4,7 @@ name: release
 # and never could: GitHub Actions has no copy of the game. See docs in astra-bepinex:
 # GAME-INTEGRATION-MANIFEST.md §6 and GAME-INTEGRATIONS.md §2 (the SDK, Astra.Sdk.GameType).
 #
-# Trigger: push a tag "v*" publishes a GitHub release with astra-gi.zip attached — that is the one
+# Trigger: push a tag "v*" makes a DRAFT GitHub release with astra-gi.zip attached — that is the one
 # file Astra's installer reads (GAME-INTEGRATION-MANIFEST.md §1). A tag with a pre-release suffix
 # (e.g. v1.2.3-rc.1) publishes as a GitHub PRERELEASE and is never marked "latest"; so does every
 # tag while PUBLISH_AS_PRERELEASE (env, below) is "true". The workflow can also be run by hand
@@ -38,10 +38,10 @@ env:
 
   # The Astra SDK (a compile-only reference) comes from the foundation's release until it is on
   # nuget.org: the exact package packages.lock.json pins by content hash, digest-checked here too.
-  # This integration needs SDK 0.11.5 (Link, HoldItem/UseBones, the Gait with its Top, UseAmbient; the
-  # project pins [0.11.5,1), so beside an older foundation BepInEx does not load it).
-  ASTRA_SDK_URL: "https://github.com/mihailinl/astra-bepinex/releases/download/v0.11.5/Astra.Unity.Sdk.0.11.5.nupkg"
-  ASTRA_SDK_SHA256: "ddb8bf510c59e0c1a68b65501a3aaff011848203c0cee12f596f2a6dd5d4c578"
+  # This integration needs SDK 0.11.7 (Link, HoldItem/UseBones, the Gait with its Top, UseAmbient; the
+  # project pins [0.11.7,1), so beside an older foundation BepInEx does not load it).
+  ASTRA_SDK_URL: "https://github.com/mihailinl/astra-bepinex/releases/download/v0.11.7/Astra.Unity.Sdk.0.11.7.nupkg"
+  ASTRA_SDK_SHA256: "742b739a370417bfa4616deb2546fa9678be4553de418d2fe860a94e13c87c82"
 
   BEPINEX_VERSION: "5.4.23.5"
   BEPINEX_ZIP_URL: "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip"
@@ -50,8 +50,8 @@ env:
   # The foundation's Mono DLLs come from its runner release ("Astra for any Unity game"), whose zip
   # root holds BepInEx/plugins/Astra/ — exactly the layout tools/make-astra-gi.sh reads. Bump both
   # lines together when this integration moves to a newer foundation.
-  FOUNDATION_ASSET_URL: "https://github.com/mihailinl/astra-bepinex/releases/download/v0.11.5/astra-gi.zip"
-  FOUNDATION_ASSET_SHA256: "1f25fbdcac29d51610b0ff2de789d7a6485ecd25d646cc397e8b76b3021d8f39"
+  FOUNDATION_ASSET_URL: "https://github.com/mihailinl/astra-bepinex/releases/download/v0.11.7/astra-gi.zip"
+  FOUNDATION_ASSET_SHA256: "4462f56153e307c03895bb74475506aee35f13d0b7e118c493b3ae1c781df046"
 
   # The catalogue's own check of a release (astra-games-catalogue's gi-probe.json pin): the same
   # gi-probe build its ingest runs, digest-pinned. A zip it refuses is never published.
@@ -84,8 +84,8 @@ jobs:
       - name: Download the Astra SDK package (digest-pinned)
         run: |
           mkdir -p "${{ github.workspace }}/nuget-local"
-          curl -sSL -o "${{ github.workspace }}/nuget-local/Astra.Unity.Sdk.0.11.5.nupkg" "${{ env.ASTRA_SDK_URL }}"
-          echo "${{ env.ASTRA_SDK_SHA256 }}  ${{ github.workspace }}/nuget-local/Astra.Unity.Sdk.0.11.5.nupkg" | sha256sum -c -
+          curl -sSL -o "${{ github.workspace }}/nuget-local/Astra.Unity.Sdk.0.11.7.nupkg" "${{ env.ASTRA_SDK_URL }}"
+          echo "${{ env.ASTRA_SDK_SHA256 }}  ${{ github.workspace }}/nuget-local/Astra.Unity.Sdk.0.11.7.nupkg" | sha256sum -c -
 
       - name: Add the local SDK feed
         run: dotnet nuget add source "${{ github.workspace }}/nuget-local" -n astra-local
@@ -168,5 +168,8 @@ jobs:
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: astra-gi.zip
+          # A DRAFT: nobody sees it, and no Astra installs it, until it is published by hand. The catalogue pins this
+          # file by its digest first, and another run makes another zip (the entries' times).
+          draft: true
           prerelease: ${{ steps.mode.outputs.prerelease == 'true' }}
           make_latest: ${{ steps.mode.outputs.prerelease == 'true' && 'false' || 'true' }}
