@@ -58,6 +58,9 @@ cp licenses/BepInEx-LICENSE.txt "$OUT/licenses/BepInEx-LICENSE.txt"
 cp licenses/astra-foundation-LICENSE.txt "$OUT/licenses/astra-foundation-LICENSE.txt"
 
 cp astra-gi.toml "$OUT/astra-gi.toml"
+# The foundation this zip carries, named as its own manifest names it, so the two never differ. Astra
+# may then put a newer release of it (the same major version) in its place, with no release here.
+{ printf '\n[integration.foundation]\n'; grep -E '^(id|version|engine) = ' "$FOUNDATION_DIR/astra-gi.toml"; } >> "$OUT/astra-gi.toml"
 # What [integration.link] names: the context, tool and event schemas and the skill (Astra Link).
 cp -r astra "$OUT/astra"
 # Her game pack (animpack.toml and its CC0 clips), which the ${astra_pack_inbox} row of astra-gi.toml
